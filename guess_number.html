@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Guess the Number (1-1000)</title>
+<style>
+  * {
+    box-sizing: border-box;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background: linear-gradient(135deg, #1f1c2c, #928dab);
+    color: #fff;
+  }
+
+  .game-container {
+    background: rgba(255, 255, 255, 0.08);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 16px;
+    padding: 40px;
+    width: 400px;
+    max-width: 90%;
+    text-align: center;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+  }
+
+  h1 {
+    margin-top: 0;
+    font-size: 26px;
+    margin-bottom: 5px;
+  }
+
+  p.subtitle {
+    margin-top: 0;
+    color: #d8d8f0;
+    font-size: 14px;
+    margin-bottom: 25px;
+  }
+
+  .input-row {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 20px;
+  }
+
+  input[type="number"] {
+    flex: 1;
+    padding: 12px;
+    font-size: 18px;
+    border-radius: 8px;
+    border: none;
+    outline: none;
+    text-align: center;
+  }
+
+  button {
+    padding: 12px 20px;
+    font-size: 16px;
+    border: none;
+    border-radius: 8px;
+    background: #ff6b6b;
+    color: white;
+    cursor: pointer;
+    font-weight: bold;
+    transition: transform 0.15s ease, background 0.2s ease;
+  }
+
+  button:hover {
+    background: #ff4757;
+    transform: translateY(-2px);
+  }
+
+  button:active {
+    transform: translateY(0);
+  }
+
+  #message {
+    min-height: 30px;
+    font-size: 17px;
+    margin-bottom: 15px;
+    font-weight: 600;
+  }
+
+  .stats {
+    display: flex;
+    justify-content: space-between;
+    background: rgba(0,0,0,0.2);
+    padding: 12px 15px;
+    border-radius: 10px;
+    font-size: 14px;
+    margin-bottom: 20px;
+  }
+
+  .stats div span {
+    display: block;
+    font-size: 20px;
+    font-weight: bold;
+    margin-top: 4px;
+  }
+
+  #resetBtn {
+    background: #4b6cb7;
+    width: 100%;
+  }
+
+  #resetBtn:hover {
+    background: #3a56a0;
+  }
+
+  .too-high { color: #ff9f43; }
+  .too-low { color: #54a0ff; }
+  .correct { color: #1dd1a1; }
+
+  #bar {
+    height: 8px;
+    width: 100%;
+    background: rgba(255,255,255,0.15);
+    border-radius: 4px;
+    overflow: hidden;
+    margin-bottom: 20px;
+  }
+
+  #barFill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #54a0ff, #1dd1a1);
+    transition: width 0.3s ease;
+  }
+</style>
+</head>
+<body>
+
+<div class="game-container">
+  <h1>🎯 Guess the Number</h1>
+  <p class="subtitle">I'm thinking of a number between 1 and 1000</p>
+
+  <div id="bar"><div id="barFill"></div></div>
+
+  <div class="stats">
+    <div>Attempts<span id="attempts">0</span></div>
+    <div>Range<span id="range">1 - 1000</span></div>
+    <div>Best<span id="best">-</span></div>
+  </div>
+
+  <div class="input-row">
+    <input type="number" id="guessInput" min="1" max="1000" placeholder="Enter a number">
+    <button id="guessBtn">Guess</button>
+  </div>
+
+  <div id="message">Make your first guess!</div>
+
+  <button id="resetBtn">🔄 New Game</button>
+</div>
+
+<script>
+  const MIN = 1;
+  const MAX = 1000;
+
+  let secretNumber;
+  let attempts;
+  let minGuess;
+  let maxGuess;
+  let gameOver;
+  let bestScore = null;
+
+  const guessInput = document.getElementById('guessInput');
+  const guessBtn = document.getElementById('guessBtn');
+  const resetBtn = document.getElementById('resetBtn');
+  const messageEl = document.getElementById('message');
+  const attemptsEl = document.getElementById('attempts');
+  const rangeEl = document.getElementById('range');
+  const bestEl = document.getElementById('best');
+  const barFill = document.getElementById('barFill');
+
+  function startGame() {
+    secretNumber = Math.floor(Math.random() * (MAX - MIN + 1)) + MIN;
+    attempts = 0;
+    minGuess = MIN;
+    maxGuess = MAX;
+    gameOver = false;
+
+    attemptsEl.textContent = attempts;
+    rangeEl.textContent = `${MIN} - ${MAX}`;
+    barFill.style.width = '0%';
+    messageEl.className = '';
+    messageEl.textContent = "Make your first guess!";
+    guessInput.value = '';
+    guessInput.disabled = false;
+    guessInput.min = MIN;
+    guessInput.max = MAX;
+    guessBtn.disabled = false;
+    guessInput.focus();
+  }
+
+  function handleGuess() {
+    if (gameOver) return;
+
+    const value = parseInt(guessInput.value, 10);
+
+    if (isNaN(value) || value < MIN || value > MAX) {
+      messageEl.className = 'too-high';
+      messageEl.textContent = `Please enter a number between ${MIN} and ${MAX}.`;
+      return;
+    }
+
+    attempts++;
+    attemptsEl.textContent = attempts;
+
+    if (value === secretNumber) {
+      messageEl.className = 'correct';
+      messageEl.textContent = `🎉 Correct! The number was ${secretNumber}. You got it in ${attempts} attempt${attempts > 1 ? 's' : ''}!`;
+      barFill.style.width = '100%';
+      gameOver = true;
+      guessInput.disabled = true;
+      guessBtn.disabled = true;
+
+      if (bestScore === null || attempts < bestScore) {
+        bestScore = attempts;
+        bestEl.textContent = bestScore;
+      }
+      return;
+    }
+
+    if (value < secretNumber) {
+      minGuess = Math.max(minGuess, value + 1);
+      messageEl.className = 'too-low';
+      messageEl.textContent = `📈 Too low! Try a higher number.`;
+    } else {
+      maxGuess = Math.min(maxGuess, value - 1);
+      messageEl.className = 'too-high';
+      messageEl.textContent = `📉 Too high! Try a lower number.`;
+    }
+
+    rangeEl.textContent = `${minGuess} - ${maxGuess}`;
+
+    // progress bar based on how narrow the range has become
+    const totalRange = MAX - MIN;
+    const currentRange = maxGuess - minGuess;
+    const progress = 100 - (currentRange / totalRange) * 100;
+    barFill.style.width = `${Math.min(progress, 100)}%`;
+
+    guessInput.value = '';
+    guessInput.focus();
+  }
+
+  guessBtn.addEventListener('click', handleGuess);
+  guessInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') handleGuess();
+  });
+  resetBtn.addEventListener('click', startGame);
+
+  startGame();
+</script>
+
+</body>
+</html>
