@@ -200,6 +200,53 @@
     guessInput.focus();
   }
 
+  function getDistanceMessage(distance, isTooLow) {
+    // Create varied messages based on how far the guess is
+    if (distance <= 1) {
+      const veryCloseMessages = [
+        isTooLow ? "🔥 Burning hot! So close, go slightly higher!" : "🔥 You're on fire! Just a tiny bit lower!",
+        isTooLow ? "😲 Almost there! Just need to go up a smidge!" : "😲 So close I can taste it! Go down a bit!",
+        isTooLow ? "⚡ Extremely close! A little higher should do it!" : "⚡ Extremely close! A little lower should do it!",
+      ];
+      return veryCloseMessages[Math.floor(Math.random() * veryCloseMessages.length)];
+    } else if (distance <= 10) {
+      const closeMessages = [
+        isTooLow ? "🌡️ Warm! You're getting close, go higher!" : "🌡️ Warm! You're getting close, go lower!",
+        isTooLow ? "📍 In the zone! Higher is the way!" : "📍 In the zone! Lower is the way!",
+        isTooLow ? "💪 Good intuition! Push it higher!" : "💪 Good intuition! Pull it lower!",
+      ];
+      return closeMessages[Math.floor(Math.random() * closeMessages.length)];
+    } else if (distance <= 50) {
+      const moderateMessages = [
+        isTooLow ? "🧊 Getting warmer... try going higher." : "🧊 Getting warmer... try going lower.",
+        isTooLow ? "🎲 You're in the ballpark! Higher!" : "🎲 You're in the ballpark! Lower!",
+        isTooLow ? "📊 On the right track, go bigger!" : "📊 On the right track, go smaller!",
+      ];
+      return moderateMessages[Math.floor(Math.random() * moderateMessages.length)];
+    } else {
+      const farMessages = [
+        isTooLow ? "❄️ Cold! You need to go way higher." : "❄️ Cold! You need to go way lower.",
+        isTooLow ? "🗺️ Still far away, try much higher!" : "🗺️ Still far away, try much lower!",
+        isTooLow ? "🎯 Not even close! Go significantly higher!" : "🎯 Not even close! Go significantly lower!",
+      ];
+      return farMessages[Math.floor(Math.random() * farMessages.length)];
+    }
+  }
+
+  function getWinMessage(attempts) {
+    if (attempts === 1) {
+      return `🎉 LEGENDARY! Got it on the first try! You're a mind reader! 🧠`;
+    } else if (attempts <= 3) {
+      return `🎉 Incredible! ${attempts} guesses! You're a natural! 🚀`;
+    } else if (attempts <= 6) {
+      return `✨ Excellent! ${attempts} guesses! Very well done! 👏`;
+    } else if (attempts <= 10) {
+      return `😊 Great job! You solved it in ${attempts} guesses! 🎯`;
+    } else {
+      return `🎊 You did it! Found the number in ${attempts} guesses! Keep practicing! 💪`;
+    }
+  }
+
   function handleGuess() {
     if (gameOver) return;
 
@@ -207,7 +254,7 @@
 
     if (isNaN(value) || value < MIN || value > MAX) {
       messageEl.className = 'too-high';
-      messageEl.textContent = `Please enter a number between ${MIN} and ${MAX}.`;
+      messageEl.textContent = `⚠️ Please enter a number between ${MIN} and ${MAX}.`;
       return;
     }
 
@@ -216,7 +263,7 @@
 
     if (value === secretNumber) {
       messageEl.className = 'correct';
-      messageEl.textContent = `🎉 Correct! The number was ${secretNumber}. You got it in ${attempts} attempt${attempts > 1 ? 's' : ''}!`;
+      messageEl.textContent = getWinMessage(attempts);
       barFill.style.width = '100%';
       gameOver = true;
       guessInput.disabled = true;
@@ -229,14 +276,17 @@
       return;
     }
 
-    if (value < secretNumber) {
+    const distance = Math.abs(value - secretNumber);
+    const isTooLow = value < secretNumber;
+
+    if (isTooLow) {
       minGuess = Math.max(minGuess, value + 1);
       messageEl.className = 'too-low';
-      messageEl.textContent = `📈 Too low! Try a higher number.`;
+      messageEl.textContent = getDistanceMessage(distance, true);
     } else {
       maxGuess = Math.min(maxGuess, value - 1);
       messageEl.className = 'too-high';
-      messageEl.textContent = `📉 Too high! Try a lower number.`;
+      messageEl.textContent = getDistanceMessage(distance, false);
     }
 
     rangeEl.textContent = `${minGuess} - ${maxGuess}`;
